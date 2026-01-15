@@ -1,0 +1,88 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+' ======= Enumerations =======
+enum MovementType {
+  IN
+  OUT
+  ADJUST
+}
+
+enum OrderStatus {
+  CREATED
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+' ======= Core Entities =======
+class Product {
+  +id: Long
+  +sku: String
+  +name: String
+  +category: String
+  +reorderLevel: int
+  +barcode: String
+  -- derived --
+  +currentStock(): int
+}
+
+class Supplier {
+  +id: Long
+  +name: String
+  +email: String
+  +phone: String
+}
+
+class StockMovement {
+  +id: Long
+  +productId: Long
+  +movementType: MovementType
+  +quantity: int
+  +note: String
+  +timestamp: Instant
+}
+
+class Order {
+  +id: Long
+  +status: OrderStatus
+  +createdAt: Instant
+  +total(): BigDecimal
+}
+
+class OrderItem {
+  +id: Long
+  +orderId: Long
+  +productId: Long
+  +quantity: int
+  +unitPrice: BigDecimal
+  +lineTotal(): BigDecimal
+}
+
+' ======= Relationships =======
+Product "1" <-- "*" StockMovement : for
+Product "1" <-- "*" OrderItem : contains
+Order "1" o-- "*" OrderItem
+
+' Supplier is optional for MVP but kept in model for extensibility
+Supplier "1" <-- "0..*\" StockMovement : purchased from (optional)
+
+' ======= Pattern touchpoints =======
+interface PricingStrategy {
+  +calculateTotal(items: List<OrderItem>): BigDecimal
+}
+
+class NoDiscountStrategy
+class PercentageDiscountStrategy
+PricingStrategy <|.. NoDiscountStrategy
+PricingStrategy <|.. PercentageDiscountStrategy
+
+interface ReorderStrategy {
+  +shouldReorder(product: Product, current: int): boolean
+}
+
+class SimpleReorderStrategy
+ReorderStrategy <|.. SimpleReorderStrategy
+
+@enduml
