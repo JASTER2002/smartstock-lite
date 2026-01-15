@@ -1,0 +1,50 @@
+@startuml
+!theme plain
+hide circle
+skinparam linetype ortho
+
+entity Product {
+  * id: BIGINT <<PK>>
+  * sku: VARCHAR(64) <<UQ>>
+  * name: VARCHAR(255)
+  category: VARCHAR(128)
+  reorder_level: INT
+  barcode: VARCHAR(128)
+}
+
+entity Supplier {
+  * id: BIGINT <<PK>>
+  * name: VARCHAR(255)
+  email: VARCHAR(255)
+  phone: VARCHAR(64)
+}
+
+entity StockMovement {
+  * id: BIGINT <<PK>>
+  product_id: BIGINT <<FK>>
+  supplier_id: BIGINT <<FK NULL>>
+  movement_type: VARCHAR(10)  -- IN | OUT | ADJUST
+  quantity: INT
+  note: VARCHAR(255)
+  ts: TIMESTAMP
+}
+
+entity Orders {
+  * id: BIGINT <<PK>>
+  status: VARCHAR(16)          -- CREATED|PAID|SHIPPED|DELIVERED|CANCELLED
+  created_at: TIMESTAMP
+}
+
+entity OrderItem {
+  * id: BIGINT <<PK>>
+  order_id: BIGINT <<FK>>
+  product_id: BIGINT <<FK>>
+  quantity: INT
+  unit_price: DECIMAL(12,2)
+}
+
+Product  ||--o{ StockMovement : product_id
+Supplier ||--o{ StockMovement : supplier_id
+Orders   ||--o{ OrderItem     : order_id
+Product  ||--o{ OrderItem     : product_id
+@enduml
